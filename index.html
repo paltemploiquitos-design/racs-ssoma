@@ -108,7 +108,10 @@ td{padding:7px;border-bottom:1px solid var(--bd);vertical-align:top}tr:nth-child
 
 <!-- ===== SEGUIMIENTO ===== -->
 <section id="seg" class="hide">
-<div id="pinBox"><label>PIN de acceso</label><div style="display:flex;gap:8px"><input id="pin" type="password" inputmode="numeric"><button class="btn s" id="bPin">Ingresar</button></div></div>
+<div id="dniBar" class="nota hide" style="margin-bottom:8px"><span id="dniWho"></span> <button class="btn l" id="bDniUpd" type="button" style="padding:5px 8px;font-size:12px">Actualizar</button> <button class="btn l" id="bDniOut" type="button" style="padding:5px 8px;font-size:12px">Salir</button></div>
+<div id="pinBox"><label>SSOMA de subcontratista: ingrese con su DNI</label><div style="display:flex;gap:8px"><input id="segDni" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Su DNI"><button class="btn s" id="bDni" type="button">Ingresar</button></div>
+<div class="nota">Verá y podrá levantar solo las observaciones de su empresa.</div><div id="mDni"></div>
+<label style="margin-top:18px">SSOMA Cosapi: PIN de acceso</label><div style="display:flex;gap:8px"><input id="pin" type="password" inputmode="numeric"><button class="btn s" id="bPin">Ingresar</button></div></div>
 <div id="segC" class="hide">
 <div class="kpis" id="kp"></div>
 <div class="row"><select id="fE"><option value="">Todos los estados</option><option>En plazo</option><option>Por vencer</option><option>Vencida</option><option>Devuelta</option><option>Por validar</option><option>Cerrada</option><option>Sin acción</option></select><input id="fT" placeholder="Buscar ticket, empresa, lugar, responsable..."></div>
@@ -259,9 +262,23 @@ function pintaSeg(){
  $('#kp').innerHTML='<div><b>'+DATA.length+'</b>Total</div>'+k(c('Vencida'),'#E30613','Vencidas')+k(c('Por vencer')+c('Devuelta'),'#e08a00','Por vencer / devueltas')+k(c('Por validar'),'#00709C','Por validar')+k(c('Cerrada'),'#2e7d32','Cerradas');
  $('#tb').innerHTML=f.map(x=>{
   let acc='';
-  if(x.validar)acc='<a class="btn l" style="padding:5px 8px;font-size:12px;display:inline-block;text-decoration:none" href="'+esc(x.validar)+'" target="_blank">Validar</a>';
+  if(x.levantar)acc='<a class="btn s" style="padding:5px 8px;font-size:12px;display:inline-block;text-decoration:none" href="'+esc(x.levantar)+'" target="_blank">Levantar</a>';
+  else if(x.validar)acc='<a class="btn l" style="padding:5px 8px;font-size:12px;display:inline-block;text-decoration:none" href="'+esc(x.validar)+'" target="_blank">Validar</a>';
   else if(x.email&&!['Cerrada','Por validar','Sin acción'].includes(x.estado))acc='<button class="btn l" style="padding:5px 8px;font-size:12px" onclick="reenv(\''+esc(x.id)+'\')">Reenviar</button>';
-  return '<tr><td><b>'+esc(x.id)+'</b>'+(x.pdf?'<br><a href="'+esc(x.pdf)+'" target="_blank">PDF</a>':'')+'</td><td>'+esc(x.fecha)+'</td><td>'+esc(x.tipo||'')+'<br><small>'+esc(x.lugar||'')+'</small></td><td>'+esc(x.empresa||'')+(x.riesgo?'<br><small>Riesgo '+esc(x.riesgo)+'</small>':'')+'</td><td>'+esc(x.accion)+'</td><td>'+esc(x.responsable||'')+'</td><td>'+esc(x.vence)+'</td><td><span class="bd '+(CLS[x.estado]||x.estado.split(' ')[0])+'">'+esc(x.estado)+'</span></td><td>'+acc+'</td></tr>'}).join('')}
+  return '<tr><td><b>'+esc(x.id)+'</b>'+(x.pdf?(DNI?'<br><a href="#" onclick="pdfDni(\''+esc(x.ticket)+'\');return false">PDF</a>':'<br><a href="'+esc(x.pdf)+'" target="_blank">PDF</a>'):'')+'</td><td>'+esc(x.fecha)+'</td><td>'+esc(x.tipo||'')+'<br><small>'+esc(x.lugar||'')+'</small></td><td>'+esc(x.empresa||'')+(x.riesgo?'<br><small>Riesgo '+esc(x.riesgo)+'</small>':'')+'</td><td>'+esc(x.accion)+'</td><td>'+esc(x.responsable||'')+'</td><td>'+esc(x.vence)+'</td><td><span class="bd '+(CLS[x.estado]||x.estado.split(' ')[0])+'">'+esc(x.estado)+'</span></td><td>'+acc+'</td></tr>'}).join('')}
+/* seguimiento con DNI (SSOMA de subcontratista) */
+let DNI='';
+function segDni(){const d=(DNI||$('#segDni').value).replace(/\D/g,'');if(d.length<8)return msg('#mDni','Escriba su DNI completo.','er');
+ msg('#mDni','Verificando…','in');$('#dniWho').textContent='Cargando…';
+ google.script.run.withFailureHandler(e=>{salirDni();msg('#mDni',esc(e.message),'er')}).withSuccessHandler(r=>{DNI=d;DATA=r.filas;$('#mDni').innerHTML='';$('#segDni').value='';
+  $('#dniWho').textContent='Ingresó como '+r.nombre+' · SSOMA de '+r.empresa+(r.filas.length?'':'. No hay observaciones de su empresa.');
+  $('#pinBox').classList.add('hide');$('#dniBar').classList.remove('hide');$('#segC').classList.remove('hide');pintaSeg()}).seguimientoDni(d)}
+function salirDni(){DNI='';DATA=[];$('#dniBar').classList.add('hide');$('#segC').classList.add('hide');$('#pinBox').classList.remove('hide')}
+function pdfDni(t){const w=window.open('','_blank');if(w)w.document.write('<p style="font-family:sans-serif">Cargando PDF…</p>');
+ google.script.run.withFailureHandler(e=>{if(w)w.close();alert(e.message)}).withSuccessHandler(r=>{const s=atob(r.b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));if(w&&!w.closed)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=r.n;document.body.appendChild(a);a.click();a.remove()}}).pdfDni(DNI,t)}
+$('#bDni').onclick=segDni;$('#bDniUpd').onclick=segDni;$('#bDniOut').onclick=salirDni;
+$('#segDni').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();segDni()}};
 $('#fE').onchange=pintaSeg;$('#fT').oninput=pintaSeg;
 function reenv(id){google.script.run.withSuccessHandler(r=>alert(r.ok?'Correo reenviado':r.msg)).reenviarAsignacion(PIN,id)}
 
