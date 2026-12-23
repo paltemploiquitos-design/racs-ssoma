@@ -109,9 +109,9 @@ td{padding:7px;border-bottom:1px solid var(--bd);vertical-align:top}tr:nth-child
 <!-- ===== SEGUIMIENTO ===== -->
 <section id="seg" class="hide">
 <div id="dniBar" class="nota hide" style="margin-bottom:8px"><span id="dniWho"></span> <button class="btn l" id="bDniUpd" type="button" style="padding:5px 8px;font-size:12px">Actualizar</button> <button class="btn l" id="bDniOut" type="button" style="padding:5px 8px;font-size:12px">Salir</button></div>
-<div id="pinBox"><label>SSOMA de subcontratista: ingrese con su DNI</label><div style="display:flex;gap:8px"><input id="segDni" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Su DNI"><button class="btn s" id="bDni" type="button">Ingresar</button></div>
-<div class="nota">Verá y podrá levantar solo las observaciones de su empresa.</div><div id="mDni"></div>
-<label style="margin-top:18px">SSOMA Cosapi: PIN de acceso</label><div style="display:flex;gap:8px"><input id="pin" type="password" inputmode="numeric"><button class="btn s" id="bPin">Ingresar</button></div></div>
+<div id="pinBox"><label>Ingrese con su DNI</label><div style="display:flex;gap:8px"><input id="segDni" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Su DNI"><button class="btn s" id="bDni" type="button">Ingresar</button></div>
+<div class="nota">SSOMA Cosapi: todas las empresas. SSOMA de subcontratista: todo lo de su empresa. Demás personal: los RACS que reportó.</div><div id="mDni"></div>
+</div>
 <div id="segC" class="hide">
 <div class="kpis" id="kp"></div>
 <div class="row"><select id="fE"><option value="">Todos los estados</option><option>En plazo</option><option>Por vencer</option><option>Vencida</option><option>Devuelta</option><option>Por validar</option><option>Cerrada</option><option>Sin acción</option></select><input id="fT" placeholder="Buscar ticket, empresa, lugar, responsable..."></div>
@@ -252,9 +252,8 @@ function resetForm(){$('#enviar').disabled=false;['reportante','lugar','desc','o
  ['catW','ayuda','bloqAcc','bloqSug','corrSi','corrNo'].forEach(i=>$('#'+i).classList.add('hide'))}
 
 /* seguimiento */
-let DATA=[],PIN='';
+let DATA=[];
 const CLS={'Por validar':'Val','Devuelta':'Dev'};
-$('#bPin').onclick=()=>{PIN=$('#pin').value;google.script.run.withFailureHandler(e=>alert(e.message)).withSuccessHandler(r=>{if(!r.ok)return alert(r.msg);DATA=r.filas;$('#pinBox').classList.add('hide');$('#segC').classList.remove('hide');pintaSeg()}).listarSeguimiento(PIN)};
 function pintaSeg(){
  const e=$('#fE').value,t=$('#fT').value.toLowerCase(),f=DATA.filter(x=>(!e||x.estado===e)&&(!t||JSON.stringify(x).toLowerCase().includes(t)));
  const c=k=>DATA.filter(x=>x.estado===k).length;
@@ -271,7 +270,7 @@ let DNI='';
 function segDni(){const d=(DNI||$('#segDni').value).replace(/\D/g,'');if(d.length<8)return msg('#mDni','Escriba su DNI completo.','er');
  msg('#mDni','Verificando…','in');$('#dniWho').textContent='Cargando…';
  google.script.run.withFailureHandler(e=>{salirDni();msg('#mDni',esc(e.message),'er')}).withSuccessHandler(r=>{DNI=d;DATA=r.filas;$('#mDni').innerHTML='';$('#segDni').value='';
-  $('#dniWho').textContent='Ingresó como '+r.nombre+' · SSOMA de '+r.empresa+(r.filas.length?'':'. No hay observaciones de su empresa.');
+  $('#dniWho').textContent='Ingresó como '+r.nombre+' · '+r.alcance+(r.filas.length?'':'. No hay observaciones.');
   $('#pinBox').classList.add('hide');$('#dniBar').classList.remove('hide');$('#segC').classList.remove('hide');pintaSeg()}).seguimientoDni(d)}
 function salirDni(){DNI='';DATA=[];$('#dniBar').classList.add('hide');$('#segC').classList.add('hide');$('#pinBox').classList.remove('hide')}
 function pdfDni(t){const w=window.open('','_blank');if(w)w.document.write('<p style="font-family:sans-serif">Cargando PDF…</p>');
@@ -280,7 +279,7 @@ function pdfDni(t){const w=window.open('','_blank');if(w)w.document.write('<p st
 $('#bDni').onclick=segDni;$('#bDniUpd').onclick=segDni;$('#bDniOut').onclick=salirDni;
 $('#segDni').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();segDni()}};
 $('#fE').onchange=pintaSeg;$('#fT').oninput=pintaSeg;
-function reenv(id){google.script.run.withSuccessHandler(r=>alert(r.ok?'Correo reenviado':r.msg)).reenviarAsignacion(PIN,id)}
+function reenv(id){google.script.run.withSuccessHandler(r=>alert(r.ok?'Correo reenviado':r.msg)).reenviarAsignacion(DNI,id)}
 
 /* levantamiento y validación */
 let cf=[],dibujo=false,INFO=null;
